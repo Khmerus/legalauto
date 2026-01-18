@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { AppStage, DocumentFile, AnalysisResult } from './types';
 import { analyzeDocuments } from './geminiService';
@@ -38,24 +37,31 @@ const App: React.FC = () => {
 
   const handleAnalyze = async () => {
     if (files.length === 0) {
-      setError("Пожалуйста, загрузите хотя бы один документ.");
+      setError("Пожалуйста, загрузите хотя бы один документ (Заключение, Протокол или Фото ТС).");
       return;
     }
     if (!isVerified) {
-      setError("Необходимо подтвердить проверку на запреты.");
+      setError("Необходимо подтвердить отсутствие ограничений по базе ГИБДД.");
       return;
     }
+
     setIsAnalyzing(true);
     setResult(null);
     setError(null);
+
     try {
       const text = await analyzeDocuments(files, stage);
-      setResult({ text, timestamp: Date.now() });
-      setTimeout(() => {
-        document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 150);
+      
+      if (text.startsWith("ОШИБКА") || text.startsWith("Критическая")) {
+        setError(text);
+      } else {
+        setResult({ text, timestamp: Date.now() });
+        setTimeout(() => {
+          document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
+      }
     } catch (err: any) {
-      setError(err.message || "Произошла непредвиденная ошибка.");
+      setError(err.message || "Произошла непредвиденная системная ошибка.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -139,8 +145,11 @@ const App: React.FC = () => {
             </Button>
             
             {error && (
-              <div className="p-6 bg-rose-50 text-rose-600 text-[11px] font-bold rounded-2xl border border-rose-200 text-center leading-relaxed">
-                <div className="uppercase tracking-widest mb-1">Критическая ошибка</div>
+              <div className="p-6 bg-rose-50 text-rose-600 text-[13px] font-bold rounded-2xl border border-rose-200 text-center leading-relaxed whitespace-pre-line">
+                <div className="uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
+                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                   Критическая ошибка
+                </div>
                 {error}
               </div>
             )}
